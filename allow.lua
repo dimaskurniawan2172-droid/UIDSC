@@ -3,7 +3,7 @@
 -- Tambah baris baru tiap ada pembeli baru.
 
 return {
-  [30274] = true,  -- contoh UID
+  [137800] = true,  -- contoh UID
   -- [11111] = true,
   -- [22222] = true,
 }
