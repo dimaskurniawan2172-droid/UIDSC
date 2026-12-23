@@ -21,8 +21,8 @@ _G)do if type(k)==_x("LikvNDM6")and type(v)==_x("OygzPik0MjM")then if filterLowe
 (parts,_x("Vw"))end function BuildMainMenu()MAIN_MENU=_x("PDk5AiwoND42AjglNCkhVw").._x("PDk5AjE8PzgxAio0KTUCND4yMyE/NDohPSoKODE+MjA4cX09OA")..UserDisplayName().._x("ITE4OykhamhlIVc").._x("PDk5Ai4tPD44LyEuMDwxMSFX").._x("PDk5Aik4JSk/MiUhPTgeMTg8M30IFH0JODAtMTwpOCFX").._x("PDk5Aik4JSk/MiUhPW4LOC8uNDIzZ31vc20hVw").._x("PDk5Ai4tPD44LyEuMDwxMSFX").._x("PDk5Aj8oKSkyMwIqNCk1AjQ+MjMhNDM7MiE9OBQzOzIvMDwpNDIzIS4pPCk0Ph8xKDgbLzwwOCFvbWtpISFX").._x("PDk5Aj8oKSkyMwIqNCk1AjQ+MjMhPjwxPigxPCkyLyE9OB48MT4oMTwpMi8hLik8KTQ+HzEoOBsvPDA4IW9uamshIVc").._x("PDk5Aj8oKSkyMwIqNCk1AjQ+MjMhLjgpKTQzOi4hPTgOOCkpNDM6LiEuKTwpND4fMSg4Gy88MDghbm8hIVc").._x("PDk5Aj8oKSkyMwIqNCk1AjQ+MjMhPD8yKCkhPTgcPzIoKSEuKTwpND4fMSg4Gy88MDghamhlISFX").._x("PDk5Aj8oKSkyMwIqNCk1AjQ+MjMhIRgTGQIRFA4JITMyOzE8Oi4hbSEhVw").._x("PDk5Aj8oKSkyMyEoND4yMTIvIT1uHCkoL30KPC8zPH0IFCEzMjsxPDouIW0hbSFX").._x("PDk5Ai4tPD44LyEuMDwxMSFX").._x("ODM5Ajk0PDEyOiEwPDQzMDgzKCEeMTIuOCFX")end BuildMainMenu()
 -- ===== BANNER MENU WELCOME: ganti BANNER untuk gambar lain =====
 -- PC: BotHax PC tidak punya io, jadi gambar ditaruh manual sekali saja di
--- %LOCALAPPDATA%\Growtopia\interface\large\banner_proxy.rttex
-local BANNER = "interface/large/banner_proxy.rttex"
+-- %LOCALAPPDATA%\Growtopia\interface\large\news_banner.rttex (menimpa bawaan)
+local BANNER = "interface/large/news_banner.rttex"
 MAIN_MENU = (MAIN_MENU:gsub("add_image_button|banner|[^\n]*\n", "")) -- buang banner lama agar tidak dobel
 MAIN_MENU = (MAIN_MENU:gsub("add_label_with_icon", "add_image_button|banner|" .. BANNER .. "|noflags|||\nadd_label_with_icon", 1))
 LogToConsole("`2Jumlah banner di menu: " .. select(2, MAIN_MENU:gsub("add_image_button|banner|", "")))
@@ -157,6 +157,8 @@ end return string.format(_x("eHNvOw"),d)end function BtaxTool.collect()
       BtaxTool.sumTotal = (BtaxTool.sumTotal or 0) + total
       BtaxTool.sumTax = (BtaxTool.sumTax or 0) + tax
       BtaxTool.last = {kiri=kiri, kanan=kanan, total=total, tax=tax}
+      BtaxTool.history = BtaxTool.history or {}
+      table.insert(BtaxTool.history, {kiri=kiri, kanan=kanan, total=total})
       LogToConsole(_x("PWQGHwkcBQB9FjQvNGd9")..BtaxTool.fmt(kiri).._x("fT1kIX0WPDM8M2d9")..BtaxTool.fmt(kanan))
       if kiri ~= kanan then GemTool.say(_x("PWkGHwkcBQB9CTwvKDU8M30WNC80fTk8M30WPDM8M30pNDk8Nn0uPDA8fA")) end
       TextOverlay(_x("PWQJMik8MX0")..BtaxTool.fmt(total).._x("fT0qIX09aQ08Nzw2fQ")..BtaxTool.fmt(tax))
@@ -197,6 +199,9 @@ function ProxyRekap(note)
       add(_x("PWQJMik8MX0")..BtaxTool.fmt(l.total).._x("fT1pDTw3PDZ9")..BtaxTool.fmt(l.tax))
     end
     if BtaxTool.prize then add(_x("PW8VPDk0PDV9PzgxKDB9OTRwOS8yLWd9")..BtaxTool.fmt(BtaxTool.prize)) end
+    for n, r in ipairs(BtaxTool.history or {}) do
+      add('`9Game '..n..': Kiri '..BtaxTool.fmt(r.kiri)..' `9| Kanan '..BtaxTool.fmt(r.kanan)..' `9| Total '..BtaxTool.fmt(r.total))
+    end
     for i, t in ipairs(BtaxTool.tiles) do add(_x("PWQJNDE4fTEyPjZ9")..GemTool.sideName(i).._x("Z309bw")..t.x.._x("cQ")..t.y) end
     for i, t in ipairs(GemTool.tiles) do add(_x("PWQJNDE4fTo4MC59")..GemTool.sideName(i).._x("Z309bw")..t.x.._x("cQ")..t.y) end
     if note then add(note) end
@@ -210,6 +215,7 @@ end
 function ProxyReset()
   if BtaxTool.busy then return ProxyRekap(_x("PWkJKDM6Oih9cj8pPCV9LjgxOC48NA")) end
   BtaxTool.games, BtaxTool.sumTotal, BtaxTool.sumTax, BtaxTool.last, BtaxTool.prize = 0, 0, 0, nil, nil
+  BtaxTool.history = nil
   ProxyRekap(_x("PW8ZPCk8fS04LzA8NDM8M30uKDk8NX05NDwpKC99KDE8Mzo"))
 end
 
@@ -489,12 +495,91 @@ do
       if not ok then GemTool.say("`4Error: " .. tostring(err)) end
     end)
   end
-  ALLCMD = (ALLCMD:gsub("end_dialog|allcmd", "add_textbox|`3-> `e/setkiri `watau `e/setkanan `w[`3Simpan posisi drop pemenang`w]|\nadd_textbox|`3-> `e/stax `w[`3Simpan posisi drop pajak`w]|\nadd_textbox|`3-> `e/dtax 1 `watau `e/dtax 2 `w[`3Drop hadiah di luar Badd 1 / 2`w]|\nadd_textbox|`3-> `e/wkiri `watau `e/wkanan `w[`3Drop hadiah ke sisi pemenang`w]|\nend_dialog|allcmd", 1))
+  -- /gas 1 atau /gas 2: ambil gems, ambil taruhan, drop hadiah, drop pajak
+  local gasBusy = false
+  local function gas(i)
+    if gasBusy or winBusy or BtaxTool.busy or GemTool.busy or GemTool.dbBusy then
+      return GemTool.say("`4Tunggu, proses sebelumnya belum selesai")
+    end
+    if #GemTool.tiles < 2 then
+      return GemTool.say("`4Atur dulu tile gems pakai /gadd (kiri lalu kanan)")
+    end
+    gasBusy = true
+    RunThread(function()
+      local ok, err = pcall(function()
+        GemTool.collect()
+        while GemTool.busy do tidur(250) end
+        tidur(1000)
+        if not BtaxTool.prize or BtaxTool.prize <= 0 then
+          BtaxTool.collect()
+          while BtaxTool.busy do tidur(250) end
+          if not BtaxTool.prize or BtaxTool.prize <= 0 then return end
+          tidur(1000)
+        end
+        menang(i)
+      end)
+      gasBusy = false
+      if not ok then GemTool.say("`4Error: " .. tostring(err)) end
+    end)
+  end
+  ALLCMD = (ALLCMD:gsub("end_dialog|allcmd", "add_textbox|`3-> `e/setkiri `watau `e/setkanan `w[`3Simpan posisi drop pemenang`w]|\nadd_textbox|`3-> `e/gas 1 `watau `e/gas 2 `w[`3Ambil gems dan taruhan, drop hadiah dan pajak`w]|\nadd_textbox|`3-> `e/stax `w[`3Simpan posisi drop pajak`w]|\nadd_textbox|`3-> `e/dtax 1 `watau `e/dtax 2 `w[`3Drop hadiah di luar Badd 1 / 2`w]|\nadd_textbox|`3-> `e/wkiri `watau `e/wkanan `w[`3Drop hadiah ke sisi pemenang`w]|\nend_dialog|allcmd", 1))
+
+  -- ===== /DB: pecah lock otomatis (BBGL > BGL > DL > WL) sebelum drop =====
+  local dropLama = GemTool.dropAll
+  local urutan = {{id = 11550, v = 1000000}, {id = 7188, v = 10000}, {id = 1796, v = 100}, {id = 242, v = 1}}
+
+  -- hasil: sisa yang belum bisa dibayar, lock yang perlu dipecah, total isi BP
+  local function cekPecahan(total)
+    local sisa, punya, pecah = total, 0, nil
+    for _, l in ipairs(urutan) do
+      local ada = getItemCount(l.id) or 0
+      local pakai = math.min(math.floor(sisa / l.v), ada)
+      sisa = sisa - pakai * l.v
+      punya = punya + ada * l.v
+      if l.v > 1 and ada > pakai then pecah = l end -- ambil yang terkecil
+    end
+    return sisa, pecah, punya
+  end
+
+  GemTool.dropAll = function(total)
+    if not total or total <= 0 or GemTool.dbBusy then return dropLama(total) end
+    local sisa, pecah, punya = cekPecahan(total)
+    if sisa <= 0 or punya < total or not pecah then return dropLama(total) end
+    GemTool.dbBusy = true
+    RunThread(function()
+      local ok, err = pcall(function()
+        for _ = 1, 6 do
+          local s, l = cekPecahan(total)
+          if s <= 0 or not l then break end
+          local sebelum = getItemCount(l.id) or 0
+          if l.id == 11550 then
+            SendPacket(2, "action|dialog_return\ndialog_name|info_box\nbuttonClicked|make_bluegl")
+          else
+            wear(l.id)
+          end
+          tidur(900)
+          if (getItemCount(l.id) or 0) >= sebelum then break end
+        end
+      end)
+      GemTool.dbBusy = false
+      if not ok then return GemTool.say("`4Error: " .. tostring(err)) end
+      if cekPecahan(total) > 0 then
+        return GemTool.say("`4Gagal pecah lock. Drop manual: /DB " .. math.floor(total))
+      end
+      dropLama(total)
+    end)
+    return true
+  end
 
   local function packetBaru(tipe, str)
     local cmd = str:match("|text|/(%a+)%s*$")
     cmd = cmd and cmd:lower()
 
+    local ronde = str:match("|text|/[Gg][Aa][Ss]%s*([12])%s*$")
+    if ronde then
+      gas(tonumber(ronde))
+      return true
+    end
     if cmd == "stax" then
       local x, y = GemTool.myTile()
       if x then
