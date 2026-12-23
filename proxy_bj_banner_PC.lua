@@ -20,33 +20,9 @@ _G)do if type(k)==_x("LikvNDM6")and type(v)==_x("OygzPik0MjM")then if filterLowe
 #parts+1]=_x("PDk5Aik4JSk/MiUhPWkJNDk8Nn08OTx9OygzOi40fSQ8Mzp9PjI+MjZ9OTgzOjwzfTs0MSk4L300MzQh")end for _,name in ipairs(names)do parts[#parts+1]=_x("PDk5Aik4JSk/MiUhPSo")..name.._x("IQ")end parts[#parts+1]=_x("PDk5Ai4tPD44LyEuMDwxMSE")parts[#parts+1]=_x("ODM5Ajk0PDEyOiE8LTQxNC4pIQkoKSgtISE")return table.concat
 (parts,_x("Vw"))end function BuildMainMenu()MAIN_MENU=_x("PDk5AiwoND42AjglNCkhVw").._x("PDk5AjE8PzgxAio0KTUCND4yMyE/NDohPSoKODE+MjA4cX09OA")..UserDisplayName().._x("ITE4OykhamhlIVc").._x("PDk5Ai4tPD44LyEuMDwxMSFX").._x("PDk5Aik4JSk/MiUhPTgeMTg8M30IFH0JODAtMTwpOCFX").._x("PDk5Aik4JSk/MiUhPW4LOC8uNDIzZ31vc20hVw").._x("PDk5Ai4tPD44LyEuMDwxMSFX").._x("PDk5Aj8oKSkyMwIqNCk1AjQ+MjMhNDM7MiE9OBQzOzIvMDwpNDIzIS4pPCk0Ph8xKDgbLzwwOCFvbWtpISFX").._x("PDk5Aj8oKSkyMwIqNCk1AjQ+MjMhPjwxPigxPCkyLyE9OB48MT4oMTwpMi8hLik8KTQ+HzEoOBsvPDA4IW9uamshIVc").._x("PDk5Aj8oKSkyMwIqNCk1AjQ+MjMhLjgpKTQzOi4hPTgOOCkpNDM6LiEuKTwpND4fMSg4Gy88MDghbm8hIVc").._x("PDk5Aj8oKSkyMwIqNCk1AjQ+MjMhPD8yKCkhPTgcPzIoKSEuKTwpND4fMSg4Gy88MDghamhlISFX").._x("PDk5Aj8oKSkyMwIqNCk1AjQ+MjMhIRgTGQIRFA4JITMyOzE8Oi4hbSEhVw").._x("PDk5Aj8oKSkyMyEoND4yMTIvIT1uHCkoL30KPC8zPH0IFCEzMjsxPDouIW0hbSFX").._x("PDk5Ai4tPD44LyEuMDwxMSFX").._x("ODM5Ajk0PDEyOiEwPDQzMDgzKCEeMTIuOCFX")end BuildMainMenu()
 -- ===== BANNER MENU WELCOME: ganti BANNER untuk gambar lain =====
-local BANNER = "interface/large/news_banner.rttex"
-local BANNER_URL = "https://raw.githubusercontent.com/dimaskurniawan2172-droid/UIDSC/e62956f9d3bc24340b54f88ea2ac918d32f0344c/1001129710.rttex" -- isi link LANGSUNG file .rttex (bukan PNG)
--- PC: gambar diunduh otomatis dari GitHub, folder cache dicari sendiri
-if BANNER_URL ~= "" then
-  local ok, err = pcall(function()
-    local res = MakeRequest(BANNER_URL, "GET", {["User-Agent"] = "Mozilla/5.0"}, "")
-    local data = res and res.content
-    local kepala = data and data:sub(1, 6)
-    assert(kepala == "RTTXTR" or kepala == "RTPACK", "yang terunduh bukan file rttex")
-    local calon = {"cache\\"}
-    local appdata = os and os.getenv and os.getenv("LOCALAPPDATA")
-    if appdata then calon[#calon + 1] = appdata .. "\\Growtopia\\cache\\" end
-    local tersimpan = 0
-    for _, folder in ipairs(calon) do
-      local f = io.open(folder .. "banner_proxy.rttex", "wb")
-      if f then
-        f:write(data)
-        f:close()
-        tersimpan = tersimpan + 1
-        LogToConsole("`2Banner tersimpan di: " .. folder)
-      end
-    end
-    assert(tersimpan > 0, "folder cache tidak ditemukan")
-    BANNER = "banner_proxy.rttex"
-  end)
-  if not ok then LogToConsole("`4Banner gagal: " .. tostring(err)) end
-end
+-- PC: BotHax PC tidak punya io, jadi gambar ditaruh manual sekali saja di
+-- %LOCALAPPDATA%\Growtopia\interface\large\banner_proxy.rttex
+local BANNER = "interface/large/banner_proxy.rttex"
 MAIN_MENU = (MAIN_MENU:gsub("add_image_button|banner|[^\n]*\n", "")) -- buang banner lama agar tidak dobel
 MAIN_MENU = (MAIN_MENU:gsub("add_label_with_icon", "add_image_button|banner|" .. BANNER .. "|noflags|||\nadd_label_with_icon", 1))
 LogToConsole("`2Jumlah banner di menu: " .. select(2, MAIN_MENU:gsub("add_image_button|banner|", "")))
@@ -457,9 +433,66 @@ do
     return rawLama(a)
   end
 
+  -- ===== /wkiri dan /wkanan: ke sisi pemenang, drop hadiah, umumkan =====
+  local winBusy = false
+  local posDrop = {} -- posisi drop kiri (1) / kanan (2), diisi /setkiri /setkanan
+  -- hadapkan karakter sebelum drop (32 = kanan, 48 = kiri)
+  local function hadap(kiri)
+    local me = GetLocal()
+    if not me or not me.pos then return end
+    SendPacketRaw(false, {type = 0, state = kiri and 48 or 32, x = me.pos.x, y = me.pos.y})
+    tidur(250)
+  end
+  -- arah luar display box, dihitung dari titik tengah tile /badd
+  local function hadapLuar()
+    local a, b = BtaxTool.tiles[1], BtaxTool.tiles[2]
+    local x = GemTool.myTile()
+    if not (a and b and x) then return end
+    local tengah = (a.x + b.x) / 2
+    if x ~= tengah then hadap(x < tengah) end
+  end
+  local function menang(i)
+    local sisi = i == 1 and "KIRI" or "KANAN"
+    local hadiah = BtaxTool.prize
+    if winBusy or GemTool.dbBusy then return GemTool.say("`4Tunggu, proses sebelumnya belum selesai") end
+    if not hadiah or hadiah <= 0 then return GemTool.say("`4Belum ada hadiah. Jalankan /btax dulu") end
+    local t = posDrop[i]
+    if not t then return GemTool.say("`4Atur posisi drop dulu: berdiri di tempatnya lalu ketik /set" .. sisi:lower()) end
+    winBusy = true
+    RunThread(function()
+      local ok, err = pcall(function()
+        if not GemTool.goTo(t.x, t.y) then
+          return GemTool.say("`4Gagal ke sisi " .. sisi .. ", hadiah belum di-drop")
+        end
+        hadap(i == 1)
+        if not GemTool.dropAll(hadiah) then return end
+        BtaxTool.prize, BtaxTool.last = nil, nil
+        while GemTool.dbBusy do tidur(250) end
+        tidur(1000)
+        SendPacket(2, "action|input\n|text|(party) `2" .. sisi .. " WIN! `9HADIAH: " .. BtaxTool.fmt(hadiah) .. " `2(party)")
+      end)
+      winBusy = false
+      if not ok then GemTool.say("`4Error: " .. tostring(err)) end
+    end)
+  end
+  ALLCMD = (ALLCMD:gsub("end_dialog|allcmd", "add_textbox|`3-> `e/setkiri `watau `e/setkanan `w[`3Simpan posisi drop pemenang`w]|\nadd_textbox|`3-> `e/wkiri `watau `e/wkanan `w[`3Drop hadiah ke sisi pemenang`w]|\nend_dialog|allcmd", 1))
+
   local function packetBaru(tipe, str)
     local cmd = str:match("|text|/(%a+)%s*$")
     cmd = cmd and cmd:lower()
+
+    if cmd == "setkiri" or cmd == "setkanan" then
+      local x, y = GemTool.myTile()
+      if x then
+        posDrop[cmd == "setkiri" and 1 or 2] = {x = x, y = y}
+        GemTool.say("`2Posisi drop " .. (cmd == "setkiri" and "Kiri" or "Kanan") .. ": `9" .. x .. "," .. y)
+      end
+      return true
+    end
+    if cmd == "wkiri" or cmd == "wkanan" then
+      menang(cmd == "wkiri" and 1 or 2)
+      return true
+    end
 
     if cmd == "wrp" then
       wrp = not wrp
@@ -496,6 +529,7 @@ do
 
     -- setelah /dtax: data permainan terakhir di-reset, total tetap
     local adaHadiah = BtaxTool.prize ~= nil and BtaxTool.prize > 0
+    if cmd == "dtax" and adaHadiah then hadapLuar() end
     local hasil = packetLama(tipe, str)
     if cmd == "dtax" and adaHadiah and BtaxTool.prize == nil then
       BtaxTool.last = nil
