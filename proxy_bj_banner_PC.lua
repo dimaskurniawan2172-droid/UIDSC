@@ -451,13 +451,15 @@ do
     local tengah = (a.x + b.x) / 2
     if x ~= tengah then hadap(x < tengah) end
   end
+  local posTax -- tempat drop pajak, diisi /stax
   local function menang(i)
     local sisi = i == 1 and "KIRI" or "KANAN"
     local hadiah = BtaxTool.prize
     if winBusy or GemTool.dbBusy then return GemTool.say("`4Tunggu, proses sebelumnya belum selesai") end
     if not hadiah or hadiah <= 0 then return GemTool.say("`4Belum ada hadiah. Jalankan /btax dulu") end
-    local t = posDrop[i]
-    if not t then return GemTool.say("`4Atur posisi drop dulu: berdiri di tempatnya lalu ketik /set" .. sisi:lower()) end
+    local t = posDrop[i] or BtaxTool.tiles[i] -- tanpa /set, pakai tile /badd
+    if not t then return GemTool.say("`4Atur dulu tile pemain pakai /badd (kiri lalu kanan)") end
+    local pajak = BtaxTool.last and BtaxTool.last.tax or 0
     winBusy = true
     RunThread(function()
       local ok, err = pcall(function()
@@ -470,23 +472,49 @@ do
         while GemTool.dbBusy do tidur(250) end
         tidur(1000)
         SendPacket(2, "action|input\n|text|(party) `2" .. sisi .. " WIN! `9HADIAH: " .. BtaxTool.fmt(hadiah) .. " `2(party)")
+
+        -- setelah hadiah, antar pajak ke posisi /stax
+        if pajak <= 0 then return end
+        if not posTax then
+          return GemTool.say("`4Pajak belum di-drop, atur dulu posisinya pakai /stax")
+        end
+        tidur(1000)
+        if not GemTool.goTo(posTax.x, posTax.y) then
+          return GemTool.say("`4Gagal ke posisi /stax, pajak belum di-drop")
+        end
+        hadap(posTax.kiri)
+        GemTool.dropAll(pajak)
       end)
       winBusy = false
       if not ok then GemTool.say("`4Error: " .. tostring(err)) end
     end)
   end
-  ALLCMD = (ALLCMD:gsub("end_dialog|allcmd", "add_textbox|`3-> `e/setkiri `watau `e/setkanan `w[`3Simpan posisi drop pemenang`w]|\nadd_textbox|`3-> `e/wkiri `watau `e/wkanan `w[`3Drop hadiah ke sisi pemenang`w]|\nend_dialog|allcmd", 1))
+  ALLCMD = (ALLCMD:gsub("end_dialog|allcmd", "add_textbox|`3-> `e/setkiri `watau `e/setkanan `w[`3Simpan posisi drop pemenang`w]|\nadd_textbox|`3-> `e/stax `w[`3Simpan posisi drop pajak`w]|\nadd_textbox|`3-> `e/dtax 1 `watau `e/dtax 2 `w[`3Drop hadiah di luar Badd 1 / 2`w]|\nadd_textbox|`3-> `e/wkiri `watau `e/wkanan `w[`3Drop hadiah ke sisi pemenang`w]|\nend_dialog|allcmd", 1))
 
   local function packetBaru(tipe, str)
     local cmd = str:match("|text|/(%a+)%s*$")
     cmd = cmd and cmd:lower()
 
+    if cmd == "stax" then
+      local x, y = GemTool.myTile()
+      if x then
+        posTax = {x = x, y = y, kiri = GetLocal().isleft}
+        GemTool.say("`2Posisi drop pajak: `9" .. x .. "," .. y)
+      end
+      return true
+    end
     if cmd == "setkiri" or cmd == "setkanan" then
       local x, y = GemTool.myTile()
       if x then
         posDrop[cmd == "setkiri" and 1 or 2] = {x = x, y = y}
         GemTool.say("`2Posisi drop " .. (cmd == "setkiri" and "Kiri" or "Kanan") .. ": `9" .. x .. "," .. y)
       end
+      return true
+    end
+    -- /dtax 1 atau /dtax 2: drop di luar tile /badd nomor itu
+    local nomor = str:match("|text|/[Dd][Tt][Aa][Xx]%s+([12])%s*$")
+    if nomor then
+      menang(tonumber(nomor))
       return true
     end
     if cmd == "wkiri" or cmd == "wkanan" then
@@ -534,7 +562,6 @@ do
     if cmd == "dtax" and adaHadiah and BtaxTool.prize == nil then
       BtaxTool.last = nil
       wrp = true -- wrench teleport otomatis ON
-      TextOverlay("`2Wrench Teleport ON `9(/wrp untuk OFF)")
     end
     return hasil
   end
