@@ -4,7 +4,8 @@
 
 return {
   [138700] = true,
-  [1053992] = true, -- contoh UID
+  [1053992] = true,
+  [1040762] = true,-- contoh UID
   -- [11111] = true,
   -- [22222] = true,
 }
