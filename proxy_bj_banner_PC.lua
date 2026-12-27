@@ -1,13 +1,19 @@
--- ====== DEBUG WRAPPER (auto-generated) ======
-local function _cetak(...)
-    local parts = {}
-    for i, v in ipairs({...}) do parts[i] = tostring(v) end
-    local line = table.concat(parts, " ")
-    if type(print) == "function" then pcall(print, line) end
-    if type(LogToConsole) == "function" then pcall(LogToConsole, line) end
+-- ====== DEBUG WRAPPER v3 (print + LogToConsole + TextOverlay + chat) ======
+local function _cetak(msg)
+    msg = tostring(msg)
+    if type(print) == "function" then pcall(print, "[DEBUG] " .. msg) end
+    if type(LogToConsole) == "function" then pcall(LogToConsole, "`6[DEBUG] " .. msg) end
+    if type(TextOverlay) == "function" then pcall(TextOverlay, "`6[DEBUG] " .. msg) end
 end
 
-_cetak("[DEBUG] Mulai cek fungsi executor...")
+local function _kirimChat(msg)
+    if type(SendPacket) == "function" then
+        pcall(SendPacket, 2, "action|input\n|text|[DEBUG] " .. tostring(msg))
+    end
+end
+
+print("[DEBUG] ===== SCRIPT DEBUG DIMULAI =====")
+_cetak("Mulai cek fungsi executor...")
 
 local _dibutuhkan = {
     "SendPacket", "SendPacketRaw", "SendVariantList", "LogToConsole",
@@ -18,17 +24,17 @@ local _dibutuhkan = {
 
 local _hilang = {}
 for _, nama in ipairs(_dibutuhkan) do
-    local nilai = _G[nama]
-    _cetak("[DEBUG] " .. nama .. " = " .. tostring(nilai))
-    if nilai == nil then
+    print("[DEBUG] " .. nama .. " = " .. tostring(_G[nama]))
+    if _G[nama] == nil then
         table.insert(_hilang, nama)
     end
 end
 
 if #_hilang > 0 then
-    _cetak("[DEBUG] FUNGSI YANG TIDAK ADA: " .. table.concat(_hilang, ", "))
+    _cetak("FUNGSI TIDAK ADA: " .. table.concat(_hilang, ", "))
+    _kirimChat("Fungsi nil: " .. table.concat(_hilang, ", "))
 else
-    _cetak("[DEBUG] Semua fungsi dasar tersedia.")
+    _cetak("Semua fungsi dasar tersedia, lanjut jalankan script asli...")
 end
 
 local function _JALANKAN_SCRIPT_ASLI()
@@ -39,14 +45,20 @@ end
 
 local _ok, _err = xpcall(_JALANKAN_SCRIPT_ASLI, debug.traceback)
 if not _ok then
-    _cetak("====================================")
-    _cetak("[DEBUG] SCRIPT ERROR / CRASH:")
-    _cetak(tostring(_err))
-    _cetak("====================================")
-    if type(TextOverlay) == "function" then
-        pcall(TextOverlay, "`4[DEBUG] Script error, cek console: " .. tostring(_err):sub(1, 150))
+    local pesan = tostring(_err)
+    print("[DEBUG] ===== SCRIPT ERROR =====")
+    print(pesan)
+    print("[DEBUG] ===== END ERROR =====")
+    _cetak("SCRIPT ERROR terjadi, lihat baris di atas/bawah.")
+    local sisa = pesan
+    while #sisa > 0 do
+        local potong = sisa:sub(1, 180)
+        sisa = sisa:sub(181)
+        _cetak(potong)
+        _kirimChat(potong)
     end
 else
-    _cetak("[DEBUG] Script selesai dijalankan tanpa error fatal di level utama.")
+    print("[DEBUG] Script selesai tanpa error fatal di level utama.")
+    _cetak("Script selesai tanpa error fatal di level utama.")
 end
 -- ====== END DEBUG WRAPPER ======
